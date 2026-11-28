@@ -1,0 +1,84 @@
+### ---------- LOGINS (run these first) ----------
+
+# @name loginAgent
+POST http://localhost:8000/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "agent1",
+  "password": "test1234"
+}
+
+###
+@agentToken = {{loginAgent.response.body.token}}
+
+# @name loginClient
+POST http://localhost:8000/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "client1",
+  "password": "test1234"
+}
+
+###
+@clientToken = {{loginClient.response.body.token}}
+
+### ---------- PAYMENT SERVICE ----------
+
+### client pays by UPI (expect 201 SUCCESS)
+POST http://localhost:8000/api/payments
+Content-Type: application/json
+Authorization: Bearer {{clientToken}}
+
+{
+  "propertyId": 1,
+  "amount": 50000,
+  "method": "UPI"
+}
+
+### card ending 0000 is declined (expect 201 FAILED)
+POST http://localhost:8000/api/payments
+Content-Type: application/json
+Authorization: Bearer {{clientToken}}
+
+{
+  "propertyId": 1,
+  "amount": 50000,
+  "method": "CARD",
+  "cardNumber": "4000000000000000"
+}
+
+### amount above price (expect 400)
+POST http://localhost:8000/api/payments
+Content-Type: application/json
+Authorization: Bearer {{clientToken}}
+
+{
+  "propertyId": 1,
+  "amount": 99999999,
+  "method": "UPI"
+}
+
+### agent tries to pay (expect 403)
+POST http://localhost:8000/api/payments
+Content-Type: application/json
+Authorization: Bearer {{agentToken}}
+
+{
+  "propertyId": 1,
+  "amount": 1000,
+  "method": "UPI"
+}
+
+### client lists own payments (expect 200)
+GET http://localhost:8000/api/payments
+Authorization: Bearer {{clientToken}}
+
+### agent lists all payments (expect 200)
+GET http://localhost:8000/api/payments
+Authorization: Bearer {{agentToken}}
+
+### agent refunds a payment (change 3 to a SUCCESS payment id, expect 200)
+PATCH http://localhost:8000/api/payments/3/refund
+Authorization: Bearer {{agentToken}}
