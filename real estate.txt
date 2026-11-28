@@ -1,0 +1,31 @@
+REAL ESTATE LISTINGS & PROPERTY INSPECTION SCHEDULING PLATFORM
+
+Project Name: Real Estate Listings & Property Inspection Scheduling Platform
+
+Project Overview:
+This project is a web-based platform designed to help users explore real estate properties, view property details, and schedule property inspections. It provides a convenient way for buyers, sellers, tenants, and property managers to manage property-related activities.
+
+Objectives:
+- Display real estate properties with detailed information.
+- Allow users to search and filter property listings.
+- Provide property images, pricing, location, and descriptions.
+- Enable users to schedule property inspections.
+- Manage property details and inspection appointments.
+- Improve communication between property owners and interested users.
+
+Key Features:
+- Property listing management.
+- Property search and filtering.
+- Property details and image display.
+- Inspection scheduling.
+- User management.
+- Responsive user interface.
+
+Project Repository:
+https://github.com/krishna-medapati/real-estate-platform.git
+
+Project Type:
+Full-Stack Web Application
+
+Purpose:
+To simplify the process of discovering properties and scheduling property inspections through a digital platform.
