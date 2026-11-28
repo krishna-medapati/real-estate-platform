@@ -191,7 +191,7 @@ const { useState, useEffect, useCallback } = React;
    Talks to the API Gateway (default http://localhost:8000).
    Change GATEWAY_URL below if your gateway runs elsewhere.
 ------------------------------------------------------------------*/
-const GATEWAY_URL = "http://localhost:8000";
+const GATEWAY_URL = window.location.port === "5500" ? "http://localhost:8000" : "";
 
 function useAuth() {
   const [auth, setAuth] = useState(() => {
