@@ -68,11 +68,11 @@ schedule_visit() {
     -d "{\"propertyId\":$2,\"visitDate\":\"$3\"}" | python3 -m json.tool
 }
 
-schedule_visit "$C1" "$P1" "2026-10-06T11:30:00"
-schedule_visit "$C2" "$P2" "2026-10-07T15:00:00"
-schedule_visit "$C3" "$P3" "2026-10-08T09:00:00"
-schedule_visit "$C2" "$P4" "2026-10-09T16:00:00"
-schedule_visit "$C1" "$P5" "2026-10-10T10:00:00"
+schedule_visit "$C1" "$P1" "$(date -v+3d +%Y-%m-%d)T11:30:00"
+schedule_visit "$C2" "$P2" "$(date -v+4d +%Y-%m-%d)T15:00:00"
+schedule_visit "$C3" "$P3" "$(date -v+5d +%Y-%m-%d)T09:00:00"
+schedule_visit "$C2" "$P4" "$(date -v+6d +%Y-%m-%d)T16:00:00"
+schedule_visit "$C1" "$P5" "$(date -v+7d +%Y-%m-%d)T10:00:00"
 
 echo "=== Sending inquiries ==="
 send_inquiry() {

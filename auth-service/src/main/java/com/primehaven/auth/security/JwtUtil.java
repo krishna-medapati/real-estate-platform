@@ -13,7 +13,7 @@ import java.util.Date;
  * here by auth-service can be validated by property-service, visit-service
  * and inquiry-service without a shared library.
  *
- * IMPORTANT: keep JWT_SECRET identical in every service's application.yml.
+ * IMPORTANT: keep JWT_SECRET identical in every service's application.properties.
  */
 @Component
 public class JwtUtil {
