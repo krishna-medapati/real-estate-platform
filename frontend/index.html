@@ -632,6 +632,139 @@ function InquiriesPage({ token, role }) {
   );
 }
 
+/* ---------------- Payments page ---------------- */
+function PaymentsPage({ token, role }) {
+  const [payments, setPayments] = useState([]);
+  const [properties, setProperties] = useState([]);
+  const [err, setErr] = useState("");
+  const [okMsg, setOkMsg] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({ propertyId: "", amount: "", method: "UPI", cardNumber: "" });
+
+  const load = useCallback(async () => {
+    setLoading(true); setErr("");
+    try {
+      const [pay, p] = await Promise.all([
+        api("/api/payments", { token }),
+        api("/api/properties", { token }),
+      ]);
+      setPayments(pay); setProperties(p);
+    } catch (ex) { setErr(ex.message); }
+    finally { setLoading(false); }
+  }, [token]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const submitPayment = async (e) => {
+    e.preventDefault();
+    setSaving(true); setErr(""); setOkMsg("");
+    try {
+      const body = {
+        propertyId: parseInt(form.propertyId, 10),
+        amount: parseFloat(form.amount),
+        method: form.method,
+      };
+      if (form.method === "CARD") body.cardNumber = form.cardNumber.replace(/\s+/g, "");
+      const res = await api("/api/payments", { method: "POST", token, body });
+      if (res.status === "FAILED") setErr("Payment declined: " + res.failureReason + " (ref " + res.transactionRef + ")");
+      else setOkMsg("Payment successful. Reference " + res.transactionRef);
+      setForm({ propertyId: "", amount: "", method: "UPI", cardNumber: "" });
+      load();
+    } catch (ex) { setErr(ex.message); }
+    finally { setSaving(false); }
+  };
+
+  const refund = async (id) => {
+    setErr(""); setOkMsg("");
+    try {
+      await api("/api/payments/" + id + "/refund", { method: "PATCH", token });
+      setOkMsg("Payment #" + id + " refunded.");
+      load();
+    } catch (ex) { setErr(ex.message); }
+  };
+
+  const propertyLabel = (id) => {
+    const p = properties.find(pr => pr.propertyId === id);
+    return p ? p.location : ("Property #" + id);
+  };
+
+  const badge = (s) => {
+    const colors = { SUCCESS: "#2E7D4F", FAILED: "#B3412F", REFUNDED: "#7A6A3A" };
+    return <span style={{ color: colors[s] || "#444", fontWeight: 600 }}>{s}</span>;
+  };
+
+  return (
+    <div>
+      <div className="page-head">
+        <h2>Payments</h2>
+        <span className="count">{payments.length} on record</span>
+      </div>
+      {err && <div className="msg err">{err}</div>}
+      {okMsg && <div className="msg ok">{okMsg}</div>}
+
+      {role === "CLIENT" && (
+        <div className="panel-box">
+          <h3>Make a payment</h3>
+          <form onSubmit={submitPayment}>
+            <div className="field">
+              <label>Property</label>
+              <select value={form.propertyId} onChange={e => setForm({ ...form, propertyId: e.target.value })} required>
+                <option value="">Select a property&hellip;</option>
+                {properties.map(p => (
+                  <option key={p.propertyId} value={p.propertyId}>{p.location} — ${Number(p.price).toLocaleString()}</option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label>Amount</label>
+              <input type="number" min="1" step="any" value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} required />
+            </div>
+            <div className="field">
+              <label>Method</label>
+              <select value={form.method} onChange={e => setForm({ ...form, method: e.target.value })}>
+                <option value="UPI">UPI</option>
+                <option value="CARD">Card</option>
+                <option value="NET_BANKING">Net banking</option>
+              </select>
+            </div>
+            {form.method === "CARD" && (
+              <div className="field">
+                <label>Card number (a card ending 0000 is declined, for demo)</label>
+                <input type="text" inputMode="numeric" value={form.cardNumber} onChange={e => setForm({ ...form, cardNumber: e.target.value })} placeholder="4111111111111111" required />
+              </div>
+            )}
+            <button className="btn brass small" disabled={saving} type="submit">{saving ? "Processing..." : "Pay now"}</button>
+          </form>
+        </div>
+      )}
+
+      {loading ? <div className="empty">Loading payments&hellip;</div> :
+        payments.length === 0 ? <div className="empty">No payments yet.</div> :
+        <table>
+          <thead><tr><th>Ref</th><th>Property</th>{role === "AGENT" && <th>Paid by</th>}<th>Method</th><th>Amount</th><th>Status</th><th>Date</th>{role === "AGENT" && <th></th>}</tr></thead>
+          <tbody>
+            {payments.map(p => (
+              <tr key={p.paymentId}>
+                <td>{p.transactionRef}</td>
+                <td>{propertyLabel(p.propertyId)}</td>
+                {role === "AGENT" && <td>{p.userId}</td>}
+                <td>{p.method}{p.cardLast4 ? " ••" + p.cardLast4 : ""}</td>
+                <td>${Number(p.amount).toLocaleString()}</td>
+                <td>{badge(p.status)}</td>
+                <td>{new Date(p.createdAt).toLocaleString()}</td>
+                {role === "AGENT" && (
+                  <td>{p.status === "SUCCESS" && <button className="btn ghost small" onClick={() => refund(p.paymentId)}>Refund</button>}</td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      }
+    </div>
+  );
+}
+
 /* ---------------- App shell ---------------- */
 function App() {
   const { auth, login, logout } = useAuth();
@@ -643,6 +776,7 @@ function App() {
     properties: <PropertiesPage token={auth.token} role={auth.role} />,
     visits: <VisitsPage token={auth.token} role={auth.role} />,
     inquiries: <InquiriesPage token={auth.token} role={auth.role} />,
+    payments: <PaymentsPage token={auth.token} role={auth.role} />,
   };
 
   return (
@@ -653,6 +787,7 @@ function App() {
         <div className={"navlink" + (page === "properties" ? " active" : "")} onClick={() => setPage("properties")}>Listings</div>
         <div className={"navlink" + (page === "visits" ? " active" : "")} onClick={() => setPage("visits")}>Visits</div>
         <div className={"navlink" + (page === "inquiries" ? " active" : "")} onClick={() => setPage("inquiries")}>Inquiries</div>
+        <div className={"navlink" + (page === "payments" ? " active" : "")} onClick={() => setPage("payments")}>Payments</div>
         <div className="nav-foot">
           <button className="btn ghost small" style={{color:"#EDEAE1", borderColor:"#3A4450"}} onClick={logout}>Sign out</button>
         </div>
