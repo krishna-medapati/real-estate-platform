@@ -8,3 +8,9 @@ target/
 .project
 *.zip
 .env
+logs/
+.vscode/
+.metadata/
+target/
+.DS_Store
+.env
