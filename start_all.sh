@@ -12,5 +12,6 @@ start auth-service 15
 start property-service 15
 start visit-service 15
 start inquiry-service 15
+start payment-service 15
 start api-gateway 15
 echo "Done. Open http://localhost:9000"
